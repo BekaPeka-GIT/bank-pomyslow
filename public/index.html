@@ -1,5 +1,58 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bank pomysłów · bekapeka</title></head>
-<body><main><h1>Bank pomysłów</h1><p>Strona w budowie.</p></main></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank pomysłów · bekapeka</title>
+<meta name="description" content="Zgłoś pomysł i zagłosuj na najlepsze – Bank pomysłów bekapeka.org.">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header>
+  <p><a href="https://bekapeka.org">← bekapeka.org</a></p>
+  <h1>Bank pomysłów</h1>
+  <p>Masz ciekawy pomysł? Zgłoś go, przejrzyj pomysły innych i zagłosuj na najlepsze.</p>
+</header>
+<main>
+  <section aria-labelledby="h-lista">
+    <h2 id="h-lista">Pomysły</h2>
+    <div class="pasek">
+      <div class="pole"><label for="sort">Sortowanie</label>
+        <select id="sort"><option value="najnowsze">Najnowsze</option><option value="popularne">Najpopularniejsze</option></select></div>
+      <div class="pole"><label for="filtr">Kategoria</label>
+        <select id="filtr"><option value="">Wszystkie</option></select></div>
+    </div>
+    <div id="lista" aria-live="polite"></div>
+    <nav class="stronicowanie" aria-label="Stronicowanie">
+      <button type="button" id="poprzednia" class="drugi">‹ Poprzednia</button>
+      <span id="strona-info"></span>
+      <button type="button" id="nastepna" class="drugi">Następna ›</button>
+    </nav>
+  </section>
+
+  <section aria-labelledby="h-form" class="karta" style="margin-top:2rem">
+    <h2 id="h-form">Zgłoś pomysł</h2>
+    <div id="wynik" role="status"></div>
+    <form id="formularz" novalidate>
+      <div class="pole"><label for="tytul">Tytuł (5–120 znaków)</label>
+        <input id="tytul" name="tytul" minlength="5" maxlength="120" required></div>
+      <div class="pole"><label for="opis">Opis (20–2000 znaków)</label>
+        <textarea id="opis" name="opis" minlength="20" maxlength="2000" required></textarea></div>
+      <div class="pole"><label for="kategoria">Kategoria</label>
+        <select id="kategoria" name="kategoria" required></select></div>
+      <div class="pole"><label for="podpis">Podpis (opcjonalnie, do 40 znaków)</label>
+        <input id="podpis" name="podpis" maxlength="40" autocomplete="nickname"></div>
+      <div id="turnstile"></div>
+      <button type="submit" id="wyslij">Wyślij pomysł</button>
+    </form>
+  </section>
+</main>
+<footer>
+  <p><a href="https://bekapeka.org">bekapeka.org</a></p>
+  <p>Prywatność: nie zbieramy e-maili ani nazwisk. Podpis jest dobrowolny. Adres IP zapisujemy wyłącznie jako
+  nieodwracalny skrót – służy do limitu zgłoszeń i jednego głosu na osobę. Zgłoszenia przechodzą moderację.</p>
+</footer>
+<script src="/app.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=turnstileGotowy" async defer></script>
+</body>
 </html>
