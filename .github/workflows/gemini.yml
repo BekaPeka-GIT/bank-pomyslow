@@ -1,0 +1,158 @@
+# Agent Gemini CLI: etykieta "agent-gemini" na zgłoszeniu albo komentarz z "@gemini-cli".
+# Gemini nie dostaje żadnego tokenu GitHuba – edytuje tylko pliki i uruchamia testy.
+# Gałąź, commit, pull request i komentarz robią osobne kroki tej akcji.
+name: Agent Gemini
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: gemini-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  gemini:
+    if: |
+      github.actor == github.repository_owner && (
+        (github.event_name == 'issues' && github.event.label.name == 'agent-gemini') ||
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@gemini-cli'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NR: ${{ github.event.issue.number }}
+    steps:
+      - name: Ustal gałąź
+        id: galaz
+        run: |
+          if [ -n "${{ github.event.issue.pull_request.url }}" ]; then
+            B=$(gh pr view "$NR" -R "$GITHUB_REPOSITORY" --json headRefName -q .headRefName)
+            case "$B" in gemini/*) ;; *) echo "Pull request #$NR nie jest gałęzią Gemini ($B) – pomijam."; exit 1;; esac
+            echo "pr=$NR" >> "$GITHUB_OUTPUT"
+          else
+            B="gemini/issue-$NR"
+            echo "pr=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "nazwa=$B" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Przejdź na gałąź roboczą
+        run: |
+          B="${{ steps.galaz.outputs.nazwa }}"
+          if git ls-remote --exit-code --heads origin "$B" >/dev/null; then git checkout -B "$B" "origin/$B"; else git checkout -B "$B"; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Przygotuj zadanie
+        id: zadanie
+        run: |
+          {
+            echo "Jesteś agentem programistą w repozytorium $GITHUB_REPOSITORY."
+            echo "Najpierw przeczytaj plik CLAUDE.md i bezwzględnie stosuj jego zasady (dotyczą każdego agenta)."
+            echo "Wprowadź zmiany w plikach, dopisz testy, uruchom 'npm test' i 'npm run check' i popraw błędy."
+            echo "Nie commituj, nie twórz gałęzi i nie używaj gita – zrobi to automatyzacja."
+            echo "Nigdy nie wpisuj do plików haseł, tokenów ani danych osobowych."
+            echo "Na końcu odpowiedz krótko po polsku: co zmieniłeś i jaki był wynik testów."
+            echo
+            echo "## Zgłoszenie #$NR"
+            gh issue view "$NR" -R "$GITHUB_REPOSITORY" --json title,body -q '"Tytuł: " + .title + "\n\n" + .body'
+            echo
+            echo "## Komentarze właściciela (najnowsze na końcu)"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NR/comments" --paginate \
+              -q ".[] | select(.user.login == \"$GITHUB_REPOSITORY_OWNER\") | \"---\n\" + .body"
+          } > "$RUNNER_TEMP/zadanie.md"
+          {
+            echo "tekst<<KONIEC_ZADANIA_$GITHUB_RUN_ID"
+            cat "$RUNNER_TEMP/zadanie.md"
+            echo "KONIEC_ZADANIA_$GITHUB_RUN_ID"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Gemini CLI
+        id: gemini
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ''
+          GH_TOKEN: ''
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ vars.GEMINI_MODEL }}
+          prompt: ${{ steps.zadanie.outputs.tekst }}
+          settings: |-
+            {
+              "model": { "maxSessionTurns": 60 },
+              "telemetry": { "enabled": false },
+              "tools": {
+                "core": [
+                  "list_directory", "read_file", "read_many_files", "glob",
+                  "search_file_content", "grep_search", "write_file", "replace",
+                  "run_shell_command(npm test)", "run_shell_command(npm run check)",
+                  "run_shell_command(npx vitest)", "run_shell_command(ls)", "run_shell_command(cat)"
+                ]
+              }
+            }
+
+      - name: Testy po zmianach
+        id: testy
+        if: always() && steps.gemini.outcome != 'skipped'
+        run: |
+          rm -rf .gemini
+          if npm test > "$RUNNER_TEMP/testy.log" 2>&1 && npm run check >> "$RUNNER_TEMP/testy.log" 2>&1; then
+            echo "wynik=✅ testy i budowanie przeszły" >> "$GITHUB_OUTPUT"
+          else
+            echo "wynik=❌ testy albo budowanie nie przeszły – szczegóły w logu akcji" >> "$GITHUB_OUTPUT"
+            tail -40 "$RUNNER_TEMP/testy.log"
+          fi
+
+      - name: Szukaj sekretów (gitleaks)
+        if: always() && steps.gemini.outcome != 'skipped'
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 dir /repo --no-banner --redact
+
+      - name: Commit, push i pull request
+        id: pr
+        if: always() && steps.gemini.outcome != 'skipped'
+        env:
+          PODSUMOWANIE: ${{ steps.gemini.outputs.summary }}
+          WYNIK: ${{ steps.testy.outputs.wynik }}
+        run: |
+          B="${{ steps.galaz.outputs.nazwa }}"
+          git config user.name "gemini-agent"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            printf '🤖 **Gemini CLI**: brak zmian w plikach.\n\n%s\n' "$PODSUMOWANIE" > "$RUNNER_TEMP/komentarz.md"
+          else
+            git commit -q -m "Gemini: zgłoszenie #$NR"
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$B"
+            PR="${{ steps.galaz.outputs.pr }}"
+            if [ -z "$PR" ]; then
+              PR=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$B" --json number -q '.[0].number')
+            fi
+            if [ -z "$PR" ]; then
+              gh pr create -R "$GITHUB_REPOSITORY" --head "$B" --base main \
+                --title "Gemini: $(gh issue view "$NR" -R "$GITHUB_REPOSITORY" --json title -q .title)" \
+                --body "Zamyka #$NR. Zmiany przygotował agent Gemini CLI. $WYNIK"
+              PR=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$B" --json number -q '.[0].number')
+            fi
+            printf '🤖 **Gemini CLI** – pull request #%s\n\n%s\n\n%s\n' "$PR" "$WYNIK" "$PODSUMOWANIE" > "$RUNNER_TEMP/komentarz.md"
+          fi
+          gh issue comment "$NR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/komentarz.md"
