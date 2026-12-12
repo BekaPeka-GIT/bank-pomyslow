@@ -1,0 +1,30 @@
+:root { --tlo: #f6f3ea; --akcent: #2f6b4f; --tekst: #1f2a24; --ramka: #d9d3c0; --karta: #fffdf7; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--tlo); color: var(--tekst); font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header, main, footer { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+header h1 { margin: .5rem 0 0; color: var(--akcent); }
+a { color: var(--akcent); }
+:focus-visible { outline: 3px solid #1b4d37; outline-offset: 2px; }
+.karta { background: var(--karta); border: 1px solid var(--ramka); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+.karta h3 { margin: 0 0 .4rem; }
+.opis { white-space: pre-wrap; overflow-wrap: anywhere; margin: .4rem 0; }
+.meta { color: #4d5a52; font-size: .9rem; }
+.pole { display: block; margin: 0 0 .9rem; }
+.pole label { display: block; font-weight: 600; margin-bottom: .2rem; }
+input, select, textarea { width: 100%; font: inherit; padding: .5rem; border: 1px solid #8a8f84; border-radius: .4rem; background: #fff; color: inherit; }
+textarea { min-height: 8rem; }
+button { font: inherit; cursor: pointer; padding: .5rem 1rem; border-radius: .4rem; border: 1px solid var(--akcent); background: var(--akcent); color: #fff; min-height: 2.75rem; }
+button.drugi { background: #fff; color: var(--akcent); }
+button.grozny { background: #fff; color: #8a1c1c; border-color: #8a1c1c; }
+button[disabled] { opacity: .6; cursor: default; }
+button[aria-pressed="true"] { background: #1b4d37; }
+.pasek { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+.pasek .pole { margin: 0; flex: 1 1 12rem; }
+.akcje { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.komunikat { padding: .6rem .8rem; border-radius: .4rem; margin: 0 0 1rem; }
+.komunikat.ok { background: #e1f1e8; border: 1px solid var(--akcent); }
+.komunikat.blad { background: #fbe9e9; border: 1px solid #8a1c1c; }
+.stronicowanie { display: flex; gap: .75rem; align-items: center; justify-content: center; }
+footer { color: #4d5a52; font-size: .9rem; border-top: 1px solid var(--ramka); margin-top: 1rem; }
+.sr-only { position: absolute; left: -9999px; }
+@media (max-width: 30rem) { header, main, footer { padding: .75rem; } button { width: 100%; } }

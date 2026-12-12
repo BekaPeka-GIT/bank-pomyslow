@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moderacja · Bank pomysłów</title>
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header><h1>Moderacja</h1><p><a href="/">← Strona główna</a></p></header>
+<main>
+  <div id="komunikat" role="status"></div>
+  <section id="logowanie" class="karta" hidden>
+    <form id="form-logowania">
+      <div class="pole"><label for="haslo">Hasło moderatora</label>
+        <input id="haslo" type="password" autocomplete="current-password" required></div>
+      <button type="submit">Zaloguj</button>
+    </form>
+  </section>
+  <section id="panel" hidden>
+    <div class="akcje" role="group" aria-label="Status pomysłów">
+      <button type="button" class="drugi" data-status="oczekuje"></button>
+      <button type="button" class="drugi" data-status="zatwierdzony"></button>
+      <button type="button" class="drugi" data-status="odrzucony"></button>
+      <button type="button" class="drugi" id="wyloguj">Wyloguj</button>
+    </div>
+    <div id="lista" style="margin-top:1rem"></div>
+  </section>
+</main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
