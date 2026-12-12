@@ -94,7 +94,7 @@ jobs:
           GH_TOKEN: ''
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          gemini_model: ${{ vars.GEMINI_MODEL }}
+          gemini_model: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
           prompt: ${{ steps.zadanie.outputs.tekst }}
           settings: |-
             {
@@ -132,11 +132,19 @@ jobs:
         if: always() && steps.gemini.outcome != 'skipped'
         env:
           PODSUMOWANIE: ${{ steps.gemini.outputs.summary }}
+          BLAD: ${{ steps.gemini.outputs.error }}
+          STAN: ${{ steps.gemini.outcome }}
           WYNIK: ${{ steps.testy.outputs.wynik }}
         run: |
           B="${{ steps.galaz.outputs.nazwa }}"
           git config user.name "gemini-agent"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$STAN" != "success" ]; then
+            printf '🤖 **Gemini CLI**: ❌ praca przerwana błędem – zmiany nie zostały zapisane.\n\n%s\n\nSzczegóły: %s/%s/actions/runs/%s\n' \
+              "$(printf '%s' "$BLAD" | head -c 600)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/komentarz.md"
+            gh issue comment "$NR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/komentarz.md"
+            exit 0
+          fi
           git add -A
           if git diff --cached --quiet; then
             printf '🤖 **Gemini CLI**: brak zmian w plikach.\n\n%s\n' "$PODSUMOWANIE" > "$RUNNER_TEMP/komentarz.md"
