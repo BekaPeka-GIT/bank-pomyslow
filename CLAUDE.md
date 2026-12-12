@@ -27,6 +27,8 @@ pomysły i zagłosować na najlepsze. Adres docelowy: https://pomysly.bekapeka.o
   porównanie w stałym czasie, limit prób logowania).
 - RODO: nie zbieramy e-maili ani nazwisk. Adres IP tylko jako skrót SHA-256(IP + `env.IP_SALT`) – do limitu
   zgłoszeń i jednego głosu na osobę. Krótka informacja o prywatności w stopce.
+- Każda strona HTML (także panel admina) ma ikonę: `<link rel="icon" href="/favicon.png">` i
+  `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` – pliki z logo BekaPeka są w `public/`, nie usuwaj ich.
 - Najmniejsza potrzebna zmiana, czytelny kod z krótkimi komentarzami po polsku.
 - Przed zakończeniem: `npm ci && npm test && npm run check` muszą przejść.
 - Na koniec otwórz pull request (albo podaj link do jego utworzenia) z opisem po polsku: co zrobiono,
