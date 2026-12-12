@@ -62,10 +62,12 @@ async function wczytaj() {
 }
 
 function rysujTurnstile() {
-  if (!window.turnstile || !stan.kluczTurnstile || stan.widget !== null) return;
-  stan.widget = window.turnstile.render('#turnstile', { sitekey: stan.kluczTurnstile });
+  // Uwaga: element z id="turnstile" nadpisałby window.turnstile – dlatego pole ma id="turnstile-pole".
+  if (!tsGotowy() || !stan.kluczTurnstile || stan.widget !== null) return;
+  stan.widget = window.turnstile.render('#turnstile-pole', { sitekey: stan.kluczTurnstile });
 }
 window.turnstileGotowy = rysujTurnstile;
+function tsGotowy() { return !!window.turnstile && typeof window.turnstile.render === 'function'; }
 
 async function start() {
   const konf = await zapytanie('/api/konfiguracja');
@@ -86,7 +88,7 @@ $('nastepna').addEventListener('click', () => { stan.strona++; wczytaj(); });
 $('formularz').addEventListener('submit', async (zd) => {
   zd.preventDefault();
   const f = zd.target;
-  const token = window.turnstile && stan.widget !== null ? window.turnstile.getResponse(stan.widget) : '';
+  const token = tsGotowy() && stan.widget !== null ? window.turnstile.getResponse(stan.widget) : '';
   if (!token) return komunikat('Potwierdź, że nie jesteś robotem.', 'blad');
   $('wyslij').disabled = true;
   try {
@@ -100,7 +102,7 @@ $('formularz').addEventListener('submit', async (zd) => {
   } catch (e) {
     komunikat(e.message, 'blad');
   }
-  if (window.turnstile && stan.widget !== null) window.turnstile.reset(stan.widget);
+  if (tsGotowy() && stan.widget !== null) window.turnstile.reset(stan.widget);
   $('wyslij').disabled = false;
 });
 
