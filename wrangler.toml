@@ -1,0 +1,23 @@
+name = "bank-pomyslow"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+send_metrics = false
+
+# Strona: https://pomysly.bekapeka.org (domena podpinana przy wdrożeniu z hp630)
+routes = [{ pattern = "pomysly.bekapeka.org", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bank-pomyslow"
+database_id = "288231d8-2589-4653-80f8-226eeb24bf75"
+migrations_dir = "migrations"
+
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAGsdJ1RJNVEgpoCO"
+
+# Sekrety (ustawia administrator: npx wrangler secret put NAZWA): TURNSTILE_SECRET, ADMIN_PASSWORD, IP_SALT
