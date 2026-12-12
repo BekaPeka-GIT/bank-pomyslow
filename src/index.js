@@ -1,6 +1,6 @@
 // Bank pomysłów – Worker (Cloudflare Workers + D1). Specyfikacja: CLAUDE.md i zgłoszenie #1.
 
-export const KATEGORIE = ['Strona bekapeka', 'Informatyka', 'Kosmos', 'Retro', 'Eko-programowanie', 'Inne'];
+export const KATEGORIE = ['Strona bekapeka', 'Informatyka', 'Kosmos', 'Retro', 'Eko-programowanie', 'Film na YouTube', 'Inne'];
 export const STATUSY = ['oczekuje', 'zatwierdzony', 'odrzucony'];
 const NA_STRONE = 20;
 const LIMIT_ZGLOSZEN = 5; // na godzinę z jednego skrótu IP
