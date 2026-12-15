@@ -99,6 +99,7 @@ $('formularz').addEventListener('submit', async (zd) => {
     });
     komunikat(d.komunikat, 'ok');
     f.reset();
+    if (d.zatwierdzony) wczytaj(); // opublikowany od razu – odśwież listę
   } catch (e) {
     komunikat(e.message, 'blad');
   }
