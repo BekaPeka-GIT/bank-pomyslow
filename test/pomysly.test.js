@@ -47,6 +47,18 @@ describe('zgłaszanie', () => {
     expect(env.DB.db.prepare('SELECT status FROM pomysly').get().status).toBe('oczekuje');
     expect((await (await zadaj(env, '/api/pomysly')).json()).razem).toBe(0);
   });
+  it.each(['Pietro', 'bart', '  BART  '])('publikuje od razu pomysł z podpisem %s', async (podpis) => {
+    const env = noweSrodowisko();
+    const res = await zglos(env, poprawnyPomysl({ podpis }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).zatwierdzony).toBe(true);
+    expect((await (await zadaj(env, '/api/pomysly')).json()).razem).toBe(1);
+  });
+  it.each(['Bartek', 'Pietro2', 'nie Bart'])('podpis %s nadal wymaga moderacji', async (podpis) => {
+    const env = noweSrodowisko();
+    await zglos(env, poprawnyPomysl({ podpis }));
+    expect(env.DB.db.prepare('SELECT status FROM pomysly').get().status).toBe('oczekuje');
+  });
   it('odrzuca zły token Turnstile (403)', async () => {
     const res = await zglos(noweSrodowisko(), poprawnyPomysl({ turnstile: 'zły' }));
     expect(res.status).toBe(403);

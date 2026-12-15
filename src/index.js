@@ -9,6 +9,9 @@ const LIMIT_PROB_LOGOWANIA = 5; // nieudanych prób w oknie
 const OKNO_PROB_S = 15 * 60;
 const SESJA_S = 8 * 3600;
 const MAKS_BODY = 10_000;
+// Podpisy zaufanych autorów – ich pomysły publikujemy od razu, bez moderacji (wielkość liter bez znaczenia).
+export const ZAUFANE_PODPISY = ['pietro', 'bart'];
+export const bezModeracji = (podpis) => ZAUFANE_PODPISY.includes(podpis.toLowerCase());
 
 const NAGLOWKI_BEZPIECZENSTWA = {
   'Content-Security-Policy':
@@ -161,12 +164,16 @@ async function zglosPomysl(request, env, zaleznosci) {
   }
 
   const { tytul, opis, kategoria, podpis } = wynik.wartosci;
+  const zatwierdzony = bezModeracji(podpis);
   await env.DB.batch([
     env.DB.prepare('INSERT INTO pomysly (tytul, opis, kategoria, podpis, status, utworzono) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(tytul, opis, kategoria, podpis, 'oczekuje', t),
+      .bind(tytul, opis, kategoria, podpis, zatwierdzony ? 'zatwierdzony' : 'oczekuje', t),
     env.DB.prepare('INSERT INTO zgloszenia_limit (ip_hash, utworzono) VALUES (?, ?)').bind(ip, t),
   ]);
-  return odpowiedz({ ok: true, komunikat: 'Dziękujemy! Pomysł pojawi się po zatwierdzeniu przez moderatora.' }, 201);
+  const komunikat = zatwierdzony
+    ? 'Dziękujemy! Pomysł został opublikowany.'
+    : 'Dziękujemy! Pomysł pojawi się po zatwierdzeniu przez moderatora.';
+  return odpowiedz({ ok: true, zatwierdzony, komunikat }, 201);
 }
 
 async function zaglosuj(id, request, env) {
